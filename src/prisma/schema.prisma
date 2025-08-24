@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int               @id @default(autoincrement())
+  email            String            @unique
+  password         String
+  role             UserRole          @default(USER)
+  verified         DateTime?
+  createdAt       DateTime          @default(now())
+  updateAt         DateTime          @updatedAt
+  fullName         String
+  provider         String?
+  providerId       String?
+  cart             Cart?
+  orders           Order[]
+  verificationCode VerificationCode?
+}
+
+model Cart {
+  id          Int           @id @default(autoincrement())
+  userId      Int?          @unique
+  token       String
+  createdAt   DateTime      @default(now())
+  updateAt    DateTime      @updatedAt
+  totalAmount Int           @default(0)
+  user        User?         @relation(fields: [userId], references: [id])
+  products    CartProduct[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  imgUrl      String
+  price       Int
+  description String
+  cartProduct CartProduct[]
+  categoryId  Int
+  createdAt   DateTime @default(now())
+  updateAt    DateTime @updatedAt
+  category    Category @relation(fields: [categoryId], references: [id])
+  color       Color    @relation(fields: [colorId], references: [id])
+  colorId     Int
+  
+}
+
+model Color {
+  id Int @id @default(autoincrement())
+
+  name     String
+  products Product[]
+
+  createdAt   DateTime      @default(now())
+  updateAt    DateTime      @updatedAt
+}
+
+model CartProduct {
+  id        Int      @id @default(autoincrement())
+  cartId    Int
+  quantity  Int
+  createdAt DateTime @default(now())
+  updateAt  DateTime @updatedAt
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  product Product? @relation(fields: [productId], references: [id])
+  productId Int? 
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String
+  createdAt DateTime  @default(now())
+  updateAt  DateTime  @updatedAt
+  products  Product[]
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  paymentId   Int?
+  products    Json
+  token       String
+  fullName    String
+  email       String
+  phone       String
+  comment     String?
+  address     String
+  status      OrderStatus
+  userId      Int?
+  createdAt   DateTime    @default(now())
+  updateAt    DateTime    @updatedAt
+  totalAmount Int
+  user        User?       @relation(fields: [userId], references: [id])
+}
+
+model VerificationCode {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  code      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, code])
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum OrderStatus {
+  PENDING
+  CANCELLED
+  SUCCESSFUL
+}
